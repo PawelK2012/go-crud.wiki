@@ -1,0 +1,280 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>models: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/PawelK2012/go-crud/models/models.go (0.0%)</option>
+				
+				<option value="file1">github.com/PawelK2012/go-crud/repository/postgress/postgress.go (72.6%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package models
+
+import (
+        "time"
+)
+
+type Note struct {
+        Id        int64     `json:"id,omitempty"`
+        Author    string    `json:"author,omitempty"`
+        Title     string    `json:"title,omitempty"`
+        Desc      string    `json:"desc,omitempty"`
+        Tags      string    `json:"tags,omitempty"`
+        CreatedAt time.Time `json:"createdAt,omitempty"`
+}
+
+func NewNote(author, title, desc, tags string) *Note <span class="cov0" title="0">{
+        return &amp;Note{
+                Author:    author,
+                Title:     title,
+                Desc:      desc,
+                Tags:      tags,
+                CreatedAt: time.Now().UTC(),
+        }
+}</span>
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package postgress
+
+import (
+        "context"
+        "database/sql"
+        "errors"
+        "fmt"
+        "log"
+        "os"
+
+        "github.com/PawelK2012/go-crud/models"
+        "github.com/PawelK2012/go-crud/repository"
+        _ "github.com/lib/pq"
+)
+
+var (
+        DB_USER     = os.Getenv("POSTGRES_USER_CRUDAPP")
+        DB_PASSWORD = os.Getenv("POSTGRES_PASSWORD_CRUDAPP")
+)
+
+const (
+        NOTES_TBL = "notes"
+)
+
+type Postgress struct {
+        db *sql.DB
+}
+
+func NewPostgress() (repository.Repository, error) <span class="cov0" title="0">{
+        // remove host=postgresql when running localy
+        connStr := fmt.Sprintf("user=%s dbname=%s password=%s host=postgresql sslmode=disable", DB_USER, DB_USER, DB_PASSWORD)
+        log.Println("connStr:", connStr)
+
+        db, err := sql.Open("postgres", connStr)
+        if err != nil </span><span class="cov0" title="0">{
+                log.Println("db connection failed", err)
+                log.Fatal(err)
+                return nil, err
+        }</span>
+
+        <span class="cov0" title="0">if err := db.Ping(); err != nil </span><span class="cov0" title="0">{
+                log.Println("ping failed", err)
+                return nil, err
+        }</span>
+
+        <span class="cov0" title="0">return &amp;Postgress{
+                db: db,
+        }, err</span>
+}
+
+func (s *Postgress) Init(ctx context.Context) error <span class="cov8" title="1">{
+        query := `CREATE TABLE IF NOT EXISTS notes (
+                id SERIAL PRIMARY KEY,
+                author VARCHAR(200),
+                title VARCHAR(250),
+                description VARCHAR(5000),
+                tags VARCHAR(250),
+                created_at TIMESTAMP
+        )`
+        _, err := s.db.ExecContext(ctx, query)
+        return err
+}</span>
+
+func (s *Postgress) GetAll(ctx context.Context) ([]models.Note, error) <span class="cov8" title="1">{
+        query := `SELECT * FROM ` + NOTES_TBL
+        rows, err := s.db.QueryContext(ctx, query)
+        if err != nil </span><span class="cov8" title="1">{
+                log.Println("get all docs failed:", err)
+                return nil, err
+        }</span>
+        <span class="cov8" title="1">defer rows.Close()
+        var all []models.Note
+        for rows.Next() </span><span class="cov8" title="1">{
+                var note models.Note
+                if err := rows.Scan(&amp;note.Id, &amp;note.Author, &amp;note.Title, &amp;note.Desc, &amp;note.Tags, &amp;note.CreatedAt); err != nil </span><span class="cov0" title="0">{
+                        return nil, err
+                }</span>
+                <span class="cov8" title="1">all = append(all, note)</span>
+        }
+        <span class="cov8" title="1">return all, nil</span>
+}
+
+func (s *Postgress) GetById(ctx context.Context, id int) (models.Note, error) <span class="cov8" title="1">{
+        log.Println("getting note by id", id)
+        var note models.Note
+        query := `SELECT * FROM notes WHERE id=$1`
+        row := s.db.QueryRowContext(ctx, query, id)
+        if err := row.Scan(&amp;note.Id, &amp;note.Author, &amp;note.Title, &amp;note.Desc, &amp;note.Tags, &amp;note.CreatedAt); err != nil </span><span class="cov8" title="1">{
+                if errors.Is(err, sql.ErrNoRows) </span><span class="cov8" title="1">{
+                        return note, fmt.Errorf("note %d not found", id)
+                }</span>
+                <span class="cov0" title="0">return note, err</span>
+        }
+
+        <span class="cov8" title="1">return note, nil</span>
+}
+
+func (s *Postgress) Create(ctx context.Context, n models.Note) (int64, error) <span class="cov8" title="1">{
+        var id int64
+        query := `INSERT INTO ` + NOTES_TBL + `
+        (author, title, description, tags, created_at)
+        VALUES ($1, $2, $3, $4, $5) RETURNING id`
+
+        err := s.db.QueryRowContext(ctx, query, n.Author, n.Title, n.Desc, n.Tags, n.CreatedAt).Scan(&amp;id)
+        if err != nil </span><span class="cov8" title="1">{
+                return id, err
+        }</span>
+        <span class="cov8" title="1">return id, nil</span>
+}
+
+func (s *Postgress) Update(ctx context.Context, id string, n models.Note) (models.Note, error) <span class="cov8" title="1">{
+        query := "UPDATE notes SET author = $1, title = $2, description = $3, tags = $4 WHERE id = $5"
+        res, err := s.db.ExecContext(ctx, query, n.Author, n.Title, n.Desc, n.Tags, id)
+
+        if err != nil </span><span class="cov0" title="0">{
+                return n, err
+        }</span>
+
+        <span class="cov8" title="1">rowsAffected, err := res.RowsAffected()
+        if err != nil </span><span class="cov0" title="0">{
+                return n, err
+        }</span>
+
+        <span class="cov8" title="1">if rowsAffected == 0 </span><span class="cov8" title="1">{
+                return n, repository.ErrUpdateFailed
+        }</span>
+
+        <span class="cov8" title="1">return n, nil</span>
+}
+
+func (s *Postgress) Delete(ctx context.Context, id int) (int, error) <span class="cov8" title="1">{
+        query := "DELETE FROM notes WHERE id = $1"
+        res, err := s.db.ExecContext(ctx, query, id)
+
+        if err != nil </span><span class="cov0" title="0">{
+                return id, err
+        }</span>
+
+        <span class="cov8" title="1">rowsAffected, err := res.RowsAffected()
+        if err != nil </span><span class="cov0" title="0">{
+                return id, err
+        }</span>
+
+        <span class="cov8" title="1">if rowsAffected == 0 </span><span class="cov8" title="1">{
+                return id, repository.ErrDeleteFailed
+        }</span>
+
+        <span class="cov8" title="1">return id, nil</span>
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
